@@ -1,24 +1,38 @@
 {
   "name": "claudinum",
   "version": "1.0.0",
-  "description": "After-hours Claude orchestration",
-  "main": "index.js",
+  "description": "After-hours Claude Code orchestrator — run jobs while you sleep, review in the morning.",
+  "main": "src/index.js",
+  "bin": {
+    "claudinum": "./bin/claudinum.js"
+  },
   "directories": {
     "doc": "doc"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test test/*.test.js"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/fingerskier/claudinum.git"
   },
-  "keywords": [],
+  "keywords": [
+    "claude",
+    "ai",
+    "orchestrator",
+    "automation",
+    "code-review"
+  ],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "bugs": {
     "url": "https://github.com/fingerskier/claudinum/issues"
   },
-  "homepage": "https://github.com/fingerskier/claudinum#readme"
+  "homepage": "https://github.com/fingerskier/claudinum#readme",
+  "dependencies": {
+    "commander": "^12.1.0",
+    "js-yaml": "^4.1.0",
+    "simple-git": "^3.27.0"
+  }
 }
