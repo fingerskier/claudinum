@@ -1,6 +1,6 @@
 {
   "name": "claudinum",
-  "version": "1.0.0",
+  "version": "2026.3.1",
   "description": "After-hours Claude Code orchestrator — run jobs while you sleep, review in the morning.",
   "main": "src/index.js",
   "bin": {
