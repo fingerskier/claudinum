@@ -166,6 +166,7 @@ function createCLI() {
         budgetOverride: opts.budget,
         jobBudgetOverride: opts.jobBudget,
         noBudget: !opts.budget && opts.noBudget,
+        bashScopes: validated.bashScopes,
       });
 
       console.log(`\n✨ Run complete — ${formatDuration(runResult.duration)}, $${runResult.totalCost.toFixed(2)} total cost`);

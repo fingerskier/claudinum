@@ -4,13 +4,13 @@ const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const { resolveTools, expandHome } = require('./config');
-const { createWorktree, removeWorktree, writeGitHook, getDiffStats } = require('./worktree');
+const { createWorktree, removeWorktree, writeBashScopeHook, getDiffStats } = require('./worktree');
 
 /**
  * Run a single job: create worktree, execute Claude, collect results.
  * Returns a job result object.
  */
-async function runJob(job, repoConfig, defaults, { cumulativeCost = 0, verbose = false, noCleanup = false, date } = {}) {
+async function runJob(job, repoConfig, defaults, { cumulativeCost = 0, verbose = false, noCleanup = false, date, bashScopes = {} } = {}) {
   const startTime = Date.now();
   const result = {
     name: job.name,
@@ -60,11 +60,11 @@ async function runJob(job, repoConfig, defaults, { cumulativeCost = 0, verbose =
     return result;
   }
 
-  // 2. PREPARE — resolve tools and write hook if needed
-  const { tools, needsGitHook } = resolveTools(job.allowed_tools);
+  // 2. PREPARE — resolve tools and write scope hook if needed
+  const { tools, activeScopes } = resolveTools(job.allowed_tools, bashScopes);
 
-  if (needsGitHook) {
-    writeGitHook(result.worktreePath);
+  if (activeScopes.length > 0) {
+    writeBashScopeHook(result.worktreePath, activeScopes, bashScopes);
   }
 
   // Append commit instruction to prompt
@@ -285,7 +285,7 @@ function runPostCommand(command, cwd) {
  * Run all jobs sequentially.
  */
 async function runAllJobs(jobs, repos, defaults, options = {}) {
-  const { verbose, noCleanup, noReport, onFailure, date, budgetOverride, jobBudgetOverride, noBudget } = options;
+  const { verbose, noCleanup, noReport, onFailure, date, budgetOverride, jobBudgetOverride, noBudget, bashScopes = {} } = options;
 
   const effectiveDefaults = { ...defaults };
   if (budgetOverride !== undefined) effectiveDefaults.max_cost_per_run = budgetOverride;
@@ -365,6 +365,7 @@ async function runAllJobs(jobs, repos, defaults, options = {}) {
       verbose,
       noCleanup,
       date,
+      bashScopes,
     });
 
     results.push(jobResult);

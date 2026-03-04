@@ -5,7 +5,8 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 
-const { branchName, worktreeDir, writeGitHook } = require('../src/worktree');
+const { branchName, worktreeDir, writeBashScopeHook } = require('../src/worktree');
+const { BUILTIN_BASH_SCOPES } = require('../src/config');
 
 describe('branchName', () => {
   it('generates correct branch name format', () => {
@@ -29,11 +30,11 @@ describe('worktreeDir', () => {
   });
 });
 
-describe('writeGitHook', () => {
-  it('creates .claude/settings.json with Bash hook', () => {
+describe('writeBashScopeHook', () => {
+  it('creates .claude/settings.json with Bash hook for single scope', () => {
     const tmpDir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'claudinum-hook-'));
 
-    writeGitHook(tmpDir);
+    writeBashScopeHook(tmpDir, ['Git'], BUILTIN_BASH_SCOPES);
 
     const settingsPath = path.join(tmpDir, '.claude', 'settings.json');
     assert.ok(fs.existsSync(settingsPath));
@@ -43,6 +44,37 @@ describe('writeGitHook', () => {
     assert.ok(settings.hooks.preToolUse);
     assert.strictEqual(settings.hooks.preToolUse[0].matcher, 'Bash');
     assert.ok(settings.hooks.preToolUse[0].hook.command.includes('git'));
+
+    fs.rmSync(tmpDir, { recursive: true });
+  });
+
+  it('combines patterns from multiple scopes', () => {
+    const tmpDir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'claudinum-hook-'));
+
+    writeBashScopeHook(tmpDir, ['Git', 'Flutter'], BUILTIN_BASH_SCOPES);
+
+    const settingsPath = path.join(tmpDir, '.claude', 'settings.json');
+    const settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
+    const command = settings.hooks.preToolUse[0].hook.command;
+
+    // Should include both git and flutter patterns
+    assert.ok(command.includes('git'), 'hook should include git pattern');
+    assert.ok(command.includes('flutter'), 'hook should include flutter pattern');
+    assert.ok(command.includes('dart'), 'hook should include dart pattern');
+
+    fs.rmSync(tmpDir, { recursive: true });
+  });
+
+  it('lists active scopes in block reason', () => {
+    const tmpDir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'claudinum-hook-'));
+
+    writeBashScopeHook(tmpDir, ['Git', 'Flutter'], BUILTIN_BASH_SCOPES);
+
+    const settingsPath = path.join(tmpDir, '.claude', 'settings.json');
+    const settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
+    const command = settings.hooks.preToolUse[0].hook.command;
+
+    assert.ok(command.includes('Git, Flutter'), 'block reason should list active scopes');
 
     fs.rmSync(tmpDir, { recursive: true });
   });

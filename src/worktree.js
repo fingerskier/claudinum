@@ -149,12 +149,32 @@ async function cleanWorktrees(repoPath, worktreeRoot, { deleteBranches = false }
 }
 
 /**
- * Write .claude/settings.json with a git-only Bash hook into a worktree.
- * This restricts Bash usage to safe git commands only.
+ * Write .claude/settings.json with a scoped Bash hook into a worktree.
+ * Restricts Bash usage to commands matching the union of all active scope patterns.
+ *
+ * @param {string} worktreePath - Path to the worktree
+ * @param {string[]} activeScopes - Scope names active for this job (e.g. ['Git', 'Flutter'])
+ * @param {Object} bashScopes - Map of scope name → pattern arrays
  */
-function writeGitHook(worktreePath) {
+function writeBashScopeHook(worktreePath, activeScopes, bashScopes) {
   const claudeDir = path.join(worktreePath, '.claude');
   fs.mkdirSync(claudeDir, { recursive: true });
+
+  // Collect all patterns from active scopes
+  const allPatterns = [];
+  for (const scope of activeScopes) {
+    const patterns = bashScopes[scope];
+    if (patterns) {
+      allPatterns.push(...patterns);
+    }
+  }
+
+  // Build combined regex: (pattern1)|(pattern2)|...
+  const combinedPattern = allPatterns.map(p => `(${p})`).join('|');
+  // Escape for embedding in a JS string inside a shell command
+  const escapedPattern = combinedPattern.replace(/\\/g, '\\\\');
+
+  const scopeList = activeScopes.join(', ');
 
   const settings = {
     hooks: {
@@ -163,7 +183,7 @@ function writeGitHook(worktreePath) {
           matcher: "Bash",
           hook: {
             type: "command",
-            command: "node -e \"const cmd = JSON.parse(process.argv[1] || '{}').input?.command || ''; const safe = /^git\\s+(add|commit|status|diff|log)\\b/.test(cmd.trim()); if (!safe) { console.log(JSON.stringify({decision: 'block', reason: 'Only git add, commit, status, diff, and log are allowed. Full Bash access was not granted for this job.'})); } else { console.log(JSON.stringify({decision: 'allow'})); }\" \"$CLAUDE_TOOL_INPUT\""
+            command: `node -e "const cmd = JSON.parse(process.argv[1] || '{}').input?.command || ''; const safe = new RegExp('${escapedPattern}').test(cmd.trim()); if (!safe) { console.log(JSON.stringify({decision: 'block', reason: 'Command not allowed. Active scopes: ${scopeList}. Full Bash access was not granted for this job.'})); } else { console.log(JSON.stringify({decision: 'allow'})); }" "$CLAUDE_TOOL_INPUT"`
           }
         }
       ]
@@ -209,6 +229,6 @@ module.exports = {
   removeWorktree,
   listWorktrees,
   cleanWorktrees,
-  writeGitHook,
+  writeBashScopeHook,
   getDiffStats,
 };

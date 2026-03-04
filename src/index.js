@@ -4,7 +4,7 @@ const { createCLI } = require('./cli');
 const { loadConfig, validateConfig, resolveTools, classifyMcpTool } = require('./config');
 const { runJob, runAllJobs } = require('./runner');
 const { generateReport, writeReport } = require('./reporter');
-const { createWorktree, removeWorktree, cleanWorktrees, writeGitHook } = require('./worktree');
+const { createWorktree, removeWorktree, cleanWorktrees, writeBashScopeHook } = require('./worktree');
 
 module.exports = {
   createCLI,
@@ -19,5 +19,5 @@ module.exports = {
   createWorktree,
   removeWorktree,
   cleanWorktrees,
-  writeGitHook,
+  writeBashScopeHook,
 };
